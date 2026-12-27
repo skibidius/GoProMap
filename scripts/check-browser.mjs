@@ -92,15 +92,13 @@ try {
   await click('Данные')
   await page.getByRole('switch', { name: 'Показать график' }).click()
   await click('Трек')
-  await page
-    .locator('#gpx-input')
-    .setInputFiles({
-      name: 'test.gpx',
-      mimeType: 'application/gpx+xml',
-      buffer: Buffer.from(
-        '<gpx><trk><trkseg><trkpt lat="47" lon="10"/><trkpt lat="47.01" lon="10.002"/><trkpt lat="47.006" lon="10.004"/></trkseg></trk></gpx>',
-      ),
-    })
+  await page.locator('#gpx-input').setInputFiles({
+    name: 'test.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(
+      '<gpx><trk><trkseg><trkpt lat="47" lon="10"/><trkpt lat="47.01" lon="10.002"/><trkpt lat="47.006" lon="10.004"/></trkseg></trk></gpx>',
+    ),
+  })
   await page.getByText('test.gpx').waitFor()
   console.log('Presets, animation, sensors and GPX OK')
   await page.evaluate(() => {

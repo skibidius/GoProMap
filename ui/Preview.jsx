@@ -10,7 +10,7 @@ import {
   LoaderCircle,
 } from 'lucide-react'
 import { layout } from '../lib/overlay.mjs'
-import { clamp,wrap } from '../lib/track.mjs'
+import { clamp, wrap } from '../lib/track.mjs'
 import { formatTime } from '../lib/style.mjs'
 import { IconButton } from './common'
 
@@ -101,24 +101,27 @@ export function Preview({
       for (const ev of ['seeked', 'seeking', 'loadeddata', 'pause']) v.removeEventListener(ev, draw)
     }
   }, [src])
-  const zoomRef=useRef()
-  zoomRef.current={s,update}
-  useEffect(()=>{
-    const node=stage.current
-    const wheel=e=>{
-      if(!e.target.closest('[aria-label="Переместить карту"]')||e.ctrlKey)return
+  const zoomRef = useRef()
+  zoomRef.current = { s, update }
+  useEffect(() => {
+    const node = stage.current
+    const wheel = (e) => {
+      if (!e.target.closest('[aria-label="Переместить карту"]') || e.ctrlKey) return
       e.preventDefault()
-      const {s,update}=zoomRef.current
-      const k=Math.exp(clamp(-e.deltaY*.0025,-.35,.35))
-      update(s.follow?{span:clamp(s.span/k,20,20000)}:{zoom:clamp(s.zoom*k,25,600)},'wheel')
+      const { s, update } = zoomRef.current
+      const k = Math.exp(clamp(-e.deltaY * 0.0025, -0.35, 0.35))
+      update(
+        s.follow ? { span: clamp(s.span / k, 20, 20000) } : { zoom: clamp(s.zoom * k, 25, 600) },
+        'wheel',
+      )
     }
-    node.addEventListener('wheel',wheel,{passive:false})
-    return ()=>node.removeEventListener('wheel',wheel)
-  },[])
+    node.addEventListener('wheel', wheel, { passive: false })
+    return () => node.removeEventListener('wheel', wheel)
+  }, [])
   const boxes = layout(w, h, s)
   const down = (e, key, resize = false) => {
-    const orbit=key==='map'&&!resize&&(e.button===2||e.altKey)
-    if (e.button !== 0&&!orbit) return
+    const orbit = key === 'map' && !resize && (e.button === 2 || e.altKey)
+    if (e.button !== 0 && !orbit) return
     e.stopPropagation()
     e.preventDefault()
     const { x, y, w: bw, h: bh } = boxes[key]
@@ -129,8 +132,15 @@ export function Preview({
     const move = (ev) => {
       const dx = ev.clientX - ox,
         dy = ev.clientY - oy
-      if(orbit){
-        update({view3d:true,bearing:wrap(s.bearing+dx*180/Math.max(120,bw)),tilt:clamp(s.tilt-dy*90/Math.max(120,bh),0,70)},'orbit')
+      if (orbit) {
+        update(
+          {
+            view3d: true,
+            bearing: wrap(s.bearing + (dx * 180) / Math.max(120, bw)),
+            tilt: clamp(s.tilt - (dy * 90) / Math.max(120, bh), 0, 70),
+          },
+          'orbit',
+        )
       } else if (resize) {
         const scale = 1 + (dx * bw + dy * bh) / (bw * bw + bh * bh)
         const size = clamp(s[property[2]] * scale, key === 'map' ? 10 : 50, key === 'map' ? 75 : 220)
@@ -256,8 +266,10 @@ export function Preview({
                   key={key}
                   className={'hitbox ' + (drag === key ? 'dragging' : '')}
                   onPointerDown={(e) => down(e, key)}
-                  onContextMenu={e=>{if(key==='map')e.preventDefault()}}
-                  onDoubleClick={()=>key==='map'&&mapTab()}
+                  onContextMenu={(e) => {
+                    if (key === 'map') e.preventDefault()
+                  }}
+                  onDoubleClick={() => key === 'map' && mapTab()}
                   style={{
                     left: box.x,
                     top: box.y,

@@ -13,7 +13,7 @@ import {
   Film,
 } from 'lucide-react'
 import { Library, useLibrary } from './Library'
-import { useElevation,ReliefConsent } from './Elevation'
+import { useElevation, ReliefConsent } from './Elevation'
 import { Inspector } from './Inspector'
 import { Timeline } from './Timeline'
 import { Preview } from './Preview'
@@ -174,7 +174,7 @@ function App() {
     () => (filterMode === 'sport' || !source.raw ? source.points : filterGPS(source.raw, filterMode)),
     [source, filterMode],
   )
-  const [imageMap,setImageMap]=useState(null)
+  const [imageMap, setImageMap] = useState(null)
   const track = useMemo(
     () => ({
       ...source,
@@ -188,17 +188,17 @@ function App() {
     clearTimeout(toast.current)
     toast.current = setTimeout(() => setNotice(''), 5500)
   }, [])
-  const demoTrack=!!source.demo&&!custom
-  const elevation=useElevation(track.points,demoTrack,settings,notify,update)
-  const meta=useMemo(()=>({...track,dem:elevation.dem,imageMap}),[track,elevation.dem,imageMap])
-  const paint=useMemo(()=>createScene(meta,tiles),[meta,tiles])
-  const enableRelief=()=>{
-    update({relief:true,map:true,base:s.base==='none'?'contours':s.base})
+  const demoTrack = !!source.demo && !custom
+  const elevation = useElevation(track.points, demoTrack, settings, notify, update)
+  const meta = useMemo(() => ({ ...track, dem: elevation.dem, imageMap }), [track, elevation.dem, imageMap])
+  const paint = useMemo(() => createScene(meta, tiles), [meta, tiles])
+  const enableRelief = () => {
+    update({ relief: true, map: true, base: s.base === 'none' ? 'contours' : s.base })
   }
-  const requestRelief=(value)=>{
-    if(!value)return update({relief:false})
-    if(!track.points.length||track.relative)return notify('Для рельефа нужен трек с координатами.')
-    if(!demoTrack&&!elevation.allowed)return open('relief')
+  const requestRelief = (value) => {
+    if (!value) return update({ relief: false })
+    if (!track.points.length || track.relative) return notify('Для рельефа нужен трек с координатами.')
+    if (!demoTrack && !elevation.allowed) return open('relief')
     enableRelief()
   }
   const plan = useMemo(
@@ -285,7 +285,7 @@ function App() {
     setMore(false)
     gpxRef.current.click()
   }
-  const reset = () => update({ ...defaults,relief:demoTrack, keys: [] })
+  const reset = () => update({ ...defaults, relief: demoTrack, keys: [] })
   const requestMap = () => {
     if (meta.relative)
       return notify('Условная схема не привязана к местности. Укажите координаты при рисовании пути.')
@@ -335,8 +335,8 @@ function App() {
           ? ['speed', next && !next.raw.some((p) => p.alt != null) ? 'distance' : 'alt']
           : ['roll', 'g'],
         map: true,
-        base: ['vector','image'].includes(s.base) ? 'contours' : s.base,
-        relief:false,
+        base: ['vector', 'image'].includes(s.base) ? 'contours' : s.base,
+        relief: false,
       },
       'init',
     )
@@ -408,8 +408,8 @@ function App() {
       const has = m.points.length > 0
       const style = {
         offset: 0,
-        base: ['vector','image'].includes(s.base) ? 'contours' : s.base,
-        relief:false,
+        base: ['vector', 'image'].includes(s.base) ? 'contours' : s.base,
+        relief: false,
         hideLost: false,
         metrics: has
           ? ['speed', m.points.some((p) => p.alt != null) ? 'alt' : 'distance']
@@ -535,7 +535,8 @@ function App() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const noExport = loading || (elevation.busy&&s.map) || (s.base === 'vector' && s.map && (!tiles || !!vector))
+  const noExport =
+    loading || (elevation.busy && s.map) || (s.base === 'vector' && s.map && (!tiles || !!vector))
   return (
     <div
       className="app"
@@ -741,7 +742,16 @@ function App() {
         />
       )}
       {modal === 'help' && <Help close={close} />}
-      {modal==='relief'&&<ReliefConsent close={close} accept={()=>{elevation.allow(true);enableRelief();close()}}/>}
+      {modal === 'relief' && (
+        <ReliefConsent
+          close={close}
+          accept={() => {
+            elevation.allow(true)
+            enableRelief()
+            close()
+          }}
+        />
+      )}
       {modal === 'map' && (
         <MapConsent
           close={close}
@@ -769,7 +779,13 @@ function App() {
           close={close}
           apply={(next) => {
             const ask = next.base === 'vector' && (!mapAllowed || meta.relative)
-            update({ ...next, keys: [], relief:next.relief&&(demoTrack||elevation.allowed), offset: s.offset, base: ask||next.base==='image'&&!imageMap ? 'contours' : next.base })
+            update({
+              ...next,
+              keys: [],
+              relief: next.relief && (demoTrack || elevation.allowed),
+              offset: s.offset,
+              base: ask || (next.base === 'image' && !imageMap) ? 'contours' : next.base,
+            })
             if (ask && meta.points.length && !meta.relative) open('map')
             else close()
           }}

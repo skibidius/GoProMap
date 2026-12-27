@@ -13,6 +13,7 @@ import {
   Film,
 } from 'lucide-react'
 import { Library, useLibrary } from './Library'
+import { useElevation,ReliefConsent } from './Elevation'
 import { Inspector } from './Inspector'
 import { Timeline } from './Timeline'
 import { Preview } from './Preview'
@@ -173,7 +174,8 @@ function App() {
     () => (filterMode === 'sport' || !source.raw ? source.points : filterGPS(source.raw, filterMode)),
     [source, filterMode],
   )
-  const meta = useMemo(
+  const [imageMap,setImageMap]=useState(null)
+  const track = useMemo(
     () => ({
       ...source,
       relative: custom?.relative,
@@ -181,12 +183,24 @@ function App() {
     }),
     [source, custom, fitGPX, gps],
   )
-  const paint = useMemo(() => createScene(meta, tiles), [meta, tiles])
   const notify = useCallback((text) => {
     setNotice(text)
     clearTimeout(toast.current)
     toast.current = setTimeout(() => setNotice(''), 5500)
   }, [])
+  const demoTrack=!!source.demo&&!custom
+  const elevation=useElevation(track.points,demoTrack,settings,notify,update)
+  const meta=useMemo(()=>({...track,dem:elevation.dem,imageMap}),[track,elevation.dem,imageMap])
+  const paint=useMemo(()=>createScene(meta,tiles),[meta,tiles])
+  const enableRelief=()=>{
+    update({relief:true,map:true,base:s.base==='none'?'contours':s.base})
+  }
+  const requestRelief=(value)=>{
+    if(!value)return update({relief:false})
+    if(!track.points.length||track.relative)return notify('Для рельефа нужен трек с координатами.')
+    if(!demoTrack&&!elevation.allowed)return open('relief')
+    enableRelief()
+  }
   const plan = useMemo(
     () => (meta.points.length && mapAllowed && s.base === 'vector' ? tilePlan(meta.points, s) : null),
     [meta.points, mapAllowed, s.base, s.follow, s.span, s.tilt, s.zoom, reload],
@@ -271,7 +285,7 @@ function App() {
     setMore(false)
     gpxRef.current.click()
   }
-  const reset = () => update({ ...defaults, keys: [] })
+  const reset = () => update({ ...defaults,relief:demoTrack, keys: [] })
   const requestMap = () => {
     if (meta.relative)
       return notify('Условная схема не привязана к местности. Укажите координаты при рисовании пути.')
@@ -321,11 +335,14 @@ function App() {
           ? ['speed', next && !next.raw.some((p) => p.alt != null) ? 'distance' : 'alt']
           : ['roll', 'g'],
         map: true,
-        base: s.base === 'vector' ? 'contours' : s.base,
+        base: ['vector','image'].includes(s.base) ? 'contours' : s.base,
+        relief:false,
       },
       'init',
     )
     setMapAllowed(false)
+    elevation.reset()
+    setImageMap(null)
     setTiles(null)
     setTab('path')
     setHidden(false)
@@ -357,6 +374,8 @@ function App() {
     setExternal(null)
     setFilter('sport')
     setMapAllowed(false)
+    elevation.reset()
+    setImageMap(null)
     setTiles(null)
     setHidden(false)
     setFit(false)
@@ -389,7 +408,8 @@ function App() {
       const has = m.points.length > 0
       const style = {
         offset: 0,
-        base: s.base === 'vector' ? 'contours' : s.base,
+        base: ['vector','image'].includes(s.base) ? 'contours' : s.base,
+        relief:false,
         hideLost: false,
         metrics: has
           ? ['speed', m.points.some((p) => p.alt != null) ? 'alt' : 'distance']
@@ -435,6 +455,8 @@ function App() {
     setIssue('')
     setHidden(false)
     setMapAllowed(false)
+    elevation.reset()
+    setImageMap(null)
     setFile(null)
     setSource(initial)
     setSrc(base + 'alps.mp4')
@@ -513,7 +535,7 @@ function App() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const noExport = loading || (s.base === 'vector' && s.map && (!tiles || !!vector))
+  const noExport = loading || (elevation.busy&&s.map) || (s.base === 'vector' && s.map && (!tiles || !!vector))
   return (
     <div
       className="app"
@@ -610,7 +632,7 @@ function App() {
               )
             }
             trackTab={() => setTab('path')}
-            mapTab={() => setTab('map')}
+            mapTab={() => setTab('3d')}
             showInfo={() => open('help')}
           />
           <Timeline
@@ -639,6 +661,8 @@ function App() {
             seek,
             vector,
             requestMap,
+            requestRelief,
+            elevation,
             reset,
             fitGPX,
             sensors,
@@ -717,6 +741,7 @@ function App() {
         />
       )}
       {modal === 'help' && <Help close={close} />}
+      {modal==='relief'&&<ReliefConsent close={close} accept={()=>{elevation.allow(true);enableRelief();close()}}/>}
       {modal === 'map' && (
         <MapConsent
           close={close}
@@ -744,7 +769,7 @@ function App() {
           close={close}
           apply={(next) => {
             const ask = next.base === 'vector' && (!mapAllowed || meta.relative)
-            update({ ...next, keys: [], offset: s.offset, base: ask ? 'contours' : next.base })
+            update({ ...next, keys: [], relief:next.relief&&(demoTrack||elevation.allowed), offset: s.offset, base: ask||next.base==='image'&&!imageMap ? 'contours' : next.base })
             if (ask && meta.points.length && !meta.relative) open('map')
             else close()
           }}

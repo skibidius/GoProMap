@@ -15,6 +15,7 @@ const mime = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
 }
@@ -85,7 +86,7 @@ try {
   assert.equal(await page.locator('.timelineKey').count(), 2)
   await page.keyboard.press('ArrowLeft')
   await page.waitForFunction(() => document.querySelector('video').currentTime < 14)
-  await page.waitForFunction(() => document.querySelector('[aria-label="Размер числом"]').value === '24')
+  await page.waitForFunction(() => document.querySelector('[aria-label="Размер числом"]').value === '28')
   await click('Карта')
   await page.getByLabel('Ориентация', { exact: true }).selectOption('camera')
   await click('Данные')

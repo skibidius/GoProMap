@@ -1,6 +1,13 @@
 import React, { useEffect, useRef } from 'react'
 import {
   DiamondPlus,
+  Box,
+  MountainSnow,
+  Layers2,
+  Move3D,
+  SlidersHorizontal,
+  Orbit,
+  ImagePlus,
   Palette,
   Map,
   Route,
@@ -30,6 +37,7 @@ import { ThemeTile } from './ThemeTile'
 const tabs = [
   ['style', 'Стиль', Palette],
   ['map', 'Карта', Map],
+  ['3d','3D',Box],
   ['path', 'Трек', Route],
   ['data', 'Данные', Activity],
 ]
@@ -78,6 +86,7 @@ export function Inspector({
   seek,
   vector,
   requestMap,
+  requestRelief,elevation,onImage,
   reset,
   fitGPX,
   setFitGPX,
@@ -103,6 +112,10 @@ export function Inspector({
   const hasGPS = !!meta.points.length
   const attached =
     s.map && s.dataMode === 'attached' && s.metrics.length <= 3 && s.shape !== 'circle' && s.base !== 'none'
+  const canRelief=hasGPS&&!meta.relative
+  const canMotion=meta.hasGyro||meta.hasAccel
+  const terrain=!!meta.dem&&s.relief
+  const projection=<Segments label="Проекция карты" value={s.view3d} change={view3d=>update({view3d,map:true})} options={[[false,'2D',Layers2],[true,'3D',Box]]}/>
   const gpsStart = meta.points[0]?.t || 0
   return (
     <aside className="inspector">
@@ -142,6 +155,12 @@ export function Inspector({
                 ))}
               </div>
             </Section>
+            <div className="quickView">
+              {projection}
+              <button className={'terrainQuick'+(terrain?' on':'')} onClick={()=>{setTab('3d');if(!s.relief&&canRelief)requestRelief(true)}} title="Настроить движение и высоты">
+                <MountainSnow size={17}/>{elevation.busy?'Загрузка…':'Рельеф'}<SlidersHorizontal size={13}/>
+              </button>
+            </div>
             <Section title="Форма и размер">
               <Segments
                 label="Форма карты"
@@ -260,7 +279,12 @@ export function Inspector({
                   </button>
                 ))}
               </div>
-              {s.base === 'vector' ? (
+              <button className={'imageBtn'+(s.base==='image'?' selected':'')} onClick={onImage}><ImagePlus size={16}/> <span>{meta.imageMap?.name||'Своя карта'}</span><small>{meta.imageMap?'Изменить':'PNG · JPG'}</small></button>
+              {meta.imageMap && s.base!=='image'&&<button className="nextLink" onClick={()=>update({base:'image'})}>Показать свою карту<ChevronRight size={14}/></button>}
+              {s.base==='image'?<>
+              <p className="hint">Изображение и точки привязки доступны до смены маршрута.</p>
+              {range('imageAlpha','Непрозрачность')}
+              </>:s.base === 'vector' ? (
                 <>
                   <p className="hint">{vector || 'Векторные данные OpenFreeMap'}</p>
                   <div className="credits">
@@ -279,14 +303,14 @@ export function Inspector({
                 </>
               ) : (
                 <p className="hint">
-                  {s.base === 'contours'
+                  {terrain ? 'Включён рельеф. Настроить высоты и свет можно во вкладке «3D».' :s.base === 'contours'
                     ? 'Изолинии — декоративный фон. Для дорог и водоёмов выберите «Улицы OSM».'
                     : !hasGPS
                       ? 'Чтобы добавить улицы, загрузите трек GPX.'
                       : 'Локальный режим. Координаты остаются на устройстве.'}
                 </p>
               )}
-              {s.base !== 'none' && range('shade', 'Детализация')}
+              {['vector','contours'].includes(s.base) && range('shade', 'Интенсивность')}
             </Section>
             <Section title="Движение">
               <Segments
@@ -321,8 +345,9 @@ export function Inspector({
                   </p>
                 </>
               )}
-              {range('tilt', 'Наклон', 0, 60, '°')}
+              {s.view3d&&range('tilt', 'Наклон', 0, 70, '°')}
               {range('bearing', 'Поворот', -180, 180, '°')}
+              <button className="nextLink" onClick={()=>setTab('3d')}><Move3D size={16}/>Настроить 3D и рельеф<ChevronRight size={15}/></button>
             </Section>
             {s.base === 'vector' && (
               <Section title="Слои карты">
@@ -362,6 +387,49 @@ export function Inspector({
             </Section>
           </>
         )}
+        {tab==='3d'&&<>
+          <Section title="Камера" right={<IconButton icon={RotateCcw} label="Сбросить камеру" onClick={()=>update({view3d:true,motion3d:true,tilt:41,lift:0,bearing:0,vertical:82,bank:48,pitchGain:86,stabilize:35})}/>}>
+            {projection}
+            {s.view3d&&<>
+              {range('tilt','Наклон',0,70,'°')}
+              {range('lift','Сдвиг по Y',-40,40)}
+            </>}
+            {range('bearing','Поворот',-180,180,'°')}
+            {select('orientation','Ориентация',[['north','Север вверху'],['course','По курсу'],['camera','Гироскоп',!meta.hasGyro]])}
+            {s.orientation==='camera'&&range('intensity','Поворот камеры',0,160)}
+            {toggle('follow','Следовать за маркером',null,!hasGPS)}
+            {s.follow?range('span','Обзор',20,20000,'м',10):range('zoom','Масштаб',25,600)}
+            <p className="gestureHint">Ведите по карте с зажатой правой кнопкой, чтобы повернуть и наклонить её. Колесо меняет масштаб.</p>
+          </Section>
+          <Section title="Рельеф" right={<MountainSnow className="sectionIcon" size={19}/>}>
+            <Switch label="Карта высот" value={s.relief&&canRelief} change={requestRelief} disabled={!canRelief}/>
+            {!canRelief?<p className="hint">Загрузите GPX или выберите видео с GPS, чтобы показать рельеф.</p>:
+            elevation.busy?<div className="demLoad"><progress value={elevation.progress}/><span>Загружаю высоты…</span></div>:
+            terrain?<>
+              {select('reliefColor','Палитра',[['theme','Как в стиле'],['forest','Хвойный лес'],['stone','Графит'],['ice','Снег'],['sunset','Закат'],['ocean','Океан']])}
+              {range('exaggeration','Высота гор',0,250)}
+              {range('hillshade','Контраст')}
+              {range('sun','Азимут света',0,360,'°')}
+              {range('terrainAlpha','Плотность')}
+              {s.base==='contours'&&range('contourSpacing','Шаг изолиний',5,250,'м',5)}
+              {s.base==='none'&&<button className="nextLink" onClick={()=>update({base:'contours'})}>Показать подложку<ChevronRight size={14}/></button>}
+              <div className="credits"><a href="https://mapterhorn.com/attribution/" target="_blank" rel="noreferrer">{meta.dem.credit.split(' · mapterhorn.com')[0]}</a></div>
+            </>:<p className="hint">Высоты местности придадут горам объём, а линия маршрута повторит изгибы склона.</p>}
+          </Section>
+          <Section title="Движение в 3D" right={<Orbit className="sectionIcon" size={18}/>}>
+            {s.view3d&&canMotion?<>
+              {toggle('motion3d','По датчикам камеры')}
+              {s.motion3d&&<>
+                {range('vertical','Вверх-вниз',0,250)}
+                {meta.hasGyro&&range('pitchGain','Кивки',0,200)}
+                {meta.hasGyro&&range('bank','Крен',0,150)}
+                {range('stabilize','Сглаживание')}
+                {toggle('invert','Инвертировать движение')}
+                <p className="hint">Наклон и крен берутся из гироскопа. Вертикальное движение оценивается по наклону и ускорению камеры.</p>
+              </>}
+            </>:<p className="hint">{s.view3d?'В этом ролике нет показаний датчиков. Нажмите K и задайте наклон или сдвиг карты в нескольких кадрах.':'Включите 3D, чтобы добавить наклоны и покачивание.'}</p>}
+          </Section>
+        </>}
         {tab === 'path' && (
           <>
             <Section

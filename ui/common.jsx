@@ -24,7 +24,7 @@ export function Segments({ value, options, change, icons = false, label }) {
           type="button"
           key={id}
           title={text}
-          aria-label={text}
+          aria-label={label==='Проекция карты'?'Проекция '+text:text}
           disabled={disabled}
           aria-pressed={id === value}
           className={id === value ? 'selected' : ''}

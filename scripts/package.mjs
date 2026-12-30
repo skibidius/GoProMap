@@ -27,16 +27,15 @@ function licenseOf(name) {
 for (const dep of Object.keys(own.dependencies)) licenseOf(dep)
 writeFileSync('dist/NOTICES.txt', licenses.join('\n\n---------------------------------------\n\n'))
 const list = readdirSync('dist', { recursive: true })
-  .filter((name) => statSync('dist/' + name).isFile() && name !== 'sw.js')
+  .filter((name) => statSync('dist/' + name).isFile() && !['sw.js', 'release.json'].includes(name))
   .map((name) => name.replaceAll('\\', '/'))
   .sort()
-const hash = createHash('sha256')
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const worker = readFileSync('scripts/offline.js', 'utf8')
-hash.update(worker)
-for (const name of list) hash.update(name).update(readFileSync('dist/' + name))
-writeFileSync(
-  'dist/sw.js',
-  worker
-    .replace('__VERSION__', hash.digest('hex').slice(0, 16))
-    .replace('/* ASSETS */', JSON.stringify(list)),
-)
+const files = Object.fromEntries(list.map((name) => [name, digest(readFileSync('dist/' + name))]))
+const id = digest(worker + JSON.stringify(files)).slice(0, 16)
+const html = readFileSync('dist/index.html', 'utf8').replace('__EDITOR_BUILD__', id)
+writeFileSync('dist/index.html', html)
+files['index.html'] = digest(html)
+writeFileSync('dist/release.json', JSON.stringify({ id, version: own.version }))
+writeFileSync('dist/sw.js', worker.replace('__VERSION__', id).replace('__FILES__', JSON.stringify(files)))

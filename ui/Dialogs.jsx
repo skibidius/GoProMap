@@ -11,6 +11,7 @@ import {
   LocateFixed,
   Globe2,
 } from 'lucide-react'
+import { build } from './updates.mjs'
 import { Modal, IconButton } from './common'
 import { save, basename } from '../lib/files.mjs'
 import { readStyle, themes } from '../lib/style.mjs'
@@ -126,9 +127,33 @@ export function Presets({ s, close, apply }) {
   )
 }
 
-export function Help({ close }) {
+export function Help({ close, updates, next }) {
   return (
     <Modal title="Как пользоваться GoProMap" width={540} close={close} className="help">
+      <div className="releases">
+        <div>
+          <b>GoProMap</b> <code>{build.slice(0, 8)}</code>
+          <small role="status">
+            {
+              {
+                idle: '',
+                checking: 'Проверяю…',
+                current: 'Установлена последняя версия',
+                ready: 'Доступна новая версия',
+                local: 'Версия для разработки',
+                offline: 'Сервер пока недоступен',
+              }[updates.status]
+            }
+          </small>
+        </div>
+        <button
+          className="link"
+          disabled={updates.status === 'checking'}
+          onClick={updates.available ? next : updates.check}
+        >
+          {updates.available ? 'Обновить' : 'Проверить обновления'}
+        </button>
+      </div>
       <ol>
         <li>
           <b>Откройте видео</b> или перетащите его в окно. Для 5,3K HEVC лучше всего подходит Chrome или Edge

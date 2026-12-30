@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react'
+import { useUpdates } from './updates.mjs'
 import { createRoot } from 'react-dom/client'
 import {
   FolderOpen,
+  RefreshCw,
   Undo2,
   Redo2,
   Download,
@@ -78,6 +80,7 @@ function useHistory() {
 }
 
 function App() {
+  const updates = useUpdates()
   const { s: settings, update: commit, undo, redo, canUndo, canRedo } = useHistory()
   const [parked, setParked] = useState(0)
   const s = useMemo(() => styleAt(settings, parked), [settings, parked])
@@ -603,6 +606,17 @@ function App() {
           </button>
         )}
         <div className="spacer" />
+        {updates.available && (
+          <button
+            className="releaseBtn"
+            onClick={() => open('update')}
+            aria-label="Доступно обновление"
+            title="Доступно обновление"
+          >
+            <RefreshCw size={15} />
+            <span>Обновить</span>
+          </button>
+        )}
         <div className="history">
           <IconButton icon={Undo2} label="Отменить (⌘/Ctrl Z)" onClick={undo} disabled={!canUndo} />
           <IconButton icon={Redo2} label="Повторить (⌘/Ctrl Shift Z)" onClick={redo} disabled={!canRedo} />
@@ -741,7 +755,24 @@ function App() {
           }}
         />
       )}
-      {modal === 'help' && <Help close={close} />}
+      {modal === 'help' && <Help updates={updates} next={() => open('update')} close={close} />}
+      {modal === 'update' && (
+        <Modal title="Доступно обновление" close={close}>
+          <p>
+            Новая версия готова. После перезагрузки текущий монтаж закроется. Если вы ещё работаете с видео,
+            обновите редактор позже.
+          </p>
+          <div className="splitBtns">
+            <button className="secondary" onClick={close}>
+              Позже
+            </button>
+            <button className="primary" onClick={updates.apply}>
+              <RefreshCw size={15} />
+              Обновить
+            </button>
+          </div>
+        </Modal>
+      )}
       {modal === 'relief' && (
         <ReliefConsent
           close={close}
@@ -822,9 +853,3 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App />)
-
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})
-  })
-}

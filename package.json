@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "lint": "oxlint lib ui scripts test",
     "format": "prettier --write ui lib scripts test index.html vite.config.js",
-    "check:browser": "node scripts/check-browser.mjs"
+    "check:browser": "node scripts/check-browser.mjs",
+    "check:update": "node scripts/check-update.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",

@@ -22,7 +22,7 @@ const mime = {
 const server = createServer(async (req, res) => {
   try {
     if (!req.url.startsWith(prefix)) throw Error()
-    const file = resolve(base, req.url.slice(prefix.length) || 'index.html')
+    const file = resolve(base, req.url.split('?')[0].slice(prefix.length) || 'index.html')
     if (!file.startsWith(base + sep)) throw Error()
     const data = await readFile(file)
     const type = mime[extname(file)] || 'application/octet-stream'
@@ -53,6 +53,9 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true, args:
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
+  page.on('requestfailed', (r) => {
+    if (r.url().includes('sw.js')) console.log(r.failure())
+  })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (e) => {
     if (e.type() === 'error') console.error(e.text().slice(0, 200))

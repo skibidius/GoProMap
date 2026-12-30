@@ -3,6 +3,7 @@ import { useUpdates } from './updates.mjs'
 import { createRoot } from 'react-dom/client'
 import {
   FolderOpen,
+  Share,
   RefreshCw,
   Undo2,
   Redo2,
@@ -14,6 +15,7 @@ import {
   FileVideo,
   Film,
 } from 'lucide-react'
+import { Appearance, FileSummary } from './Toolbar'
 import { Library, useLibrary } from './Library'
 import { useElevation, ReliefConsent } from './Elevation'
 import { Inspector } from './Inspector'
@@ -26,18 +28,20 @@ import { clamp, timedRoute } from '../lib/track.mjs'
 import { defaults, formatTime } from '../lib/style.mjs'
 import { createScene } from '../lib/overlay.mjs'
 import { fetchMap, tilePlan } from '../lib/maps.mjs'
-import { makeDemo } from '../lib/demo.mjs'
+import { makeDemo, demoMap } from '../lib/demo.mjs'
 import { telemetryWorker } from '../lib/workers.mjs'
 import { styleAt, updateKey, keyAt } from '../lib/keyframes.mjs'
 import { filterGPS } from '../lib/gps.mjs'
 import { save, basename, readGPX, trackFile } from '../lib/files.mjs'
 import './app.css'
+import './styles/compact.css'
 
 const demo = makeDemo()
 const base = import.meta.env.BASE_URL
 const initial = { ...demo }
+const demoStyle = { ...defaults, base: 'vector' }
 function useHistory() {
-  const [s, set] = useState({ ...defaults }),
+  const [s, set] = useState(demoStyle),
     past = useRef([]),
     future = useRef([]),
     ref = useRef(s),
@@ -205,8 +209,13 @@ function App() {
     enableRelief()
   }
   const plan = useMemo(
-    () => (meta.points.length && mapAllowed && s.base === 'vector' ? tilePlan(meta.points, s) : null),
-    [meta.points, mapAllowed, s.base, s.follow, s.span, s.tilt, s.zoom, reload],
+    () =>
+      !meta.relative && meta.points.length && (demoTrack || mapAllowed) && s.base === 'vector'
+        ? demoTrack
+          ? { key: 'demo' }
+          : tilePlan(meta.points, s)
+        : null,
+    [meta.points, meta.relative, demoTrack, mapAllowed, s.base, s.follow, s.span, s.tilt, s.zoom, reload],
   )
   useEffect(() => {
     if (!plan) {
@@ -216,21 +225,27 @@ function App() {
     }
     const controller = new AbortController()
     setVector('Загрузка карты…')
-    const timer = setTimeout(async () => {
-      try {
-        const data = await fetchMap(plan, () => {}, controller.signal)
-        if (!controller.signal.aborted) {
-          setTiles(data)
-          setVector('')
+    const timer = setTimeout(
+      async () => {
+        try {
+          const data =
+            plan.key === 'demo'
+              ? await demoMap(controller.signal)
+              : await fetchMap(plan, () => {}, controller.signal)
+          if (!controller.signal.aborted) {
+            setTiles(data)
+            setVector('')
+          }
+        } catch {
+          if (controller.signal.aborted) return
+          setTiles(null)
+          setVector('Не удалось загрузить карту')
+          update({ base: 'contours' })
+          notify('Карта недоступна. Включён локальный фон, можно повторить загрузку.')
         }
-      } catch {
-        if (controller.signal.aborted) return
-        setTiles(null)
-        setVector('Не удалось загрузить карту')
-        update({ base: 'contours' })
-        notify('Карта недоступна. Включён локальный фон, можно повторить загрузку.')
-      }
-    }, 320)
+      },
+      plan.key === 'demo' ? 0 : 320,
+    )
     return () => {
       clearTimeout(timer)
       controller.abort()
@@ -288,12 +303,12 @@ function App() {
     setMore(false)
     gpxRef.current.click()
   }
-  const reset = () => update({ ...defaults, relief: demoTrack, keys: [] })
+  const reset = () => update({ ...(demoTrack ? demoStyle : defaults), relief: demoTrack, keys: [] })
   const requestMap = () => {
     if (meta.relative)
       return notify('Условная схема не привязана к местности. Укажите координаты при рисовании пути.')
     if (!meta.points.length) return notify('Для карты нужен маршрут.')
-    if (!mapAllowed) open('map')
+    if (!mapAllowed && !demoTrack) open('map')
     else {
       update({ base: 'vector' })
       setReload((n) => n + 1)
@@ -338,7 +353,7 @@ function App() {
           ? ['speed', next && !next.raw.some((p) => p.alt != null) ? 'distance' : 'alt']
           : ['roll', 'g'],
         map: true,
-        base: ['vector', 'image'].includes(s.base) ? 'contours' : s.base,
+        base: ['vector', 'image'].includes(s.base) ? 'paper' : s.base,
         relief: false,
       },
       'init',
@@ -411,7 +426,7 @@ function App() {
       const has = m.points.length > 0
       const style = {
         offset: 0,
-        base: ['vector', 'image'].includes(s.base) ? 'contours' : s.base,
+        base: ['vector', 'image'].includes(s.base) ? 'paper' : s.base,
         relief: false,
         hideLost: false,
         metrics: has
@@ -466,7 +481,7 @@ function App() {
     setTrim([0, 25])
     setExternal(null)
     setTab('style')
-    update({ ...defaults }, 'init')
+    update({ ...demoStyle }, 'init')
     if (!file) seek(12.9)
   }
   const ready = (e) => {
@@ -558,12 +573,12 @@ function App() {
     >
       <header className="top">
         <div className="brand">
-          <img src={base + 'mark.svg'} alt="" />
+          <img src={base + 'mark.svg?v=2'} alt="" />
           <span>GoProMap</span>
         </div>
         <span className="divider" />
         <div className="import">
-          <button className="openBtn" onClick={onFile}>
+          <button className="openBtn" aria-label="Открыть видео" onClick={onFile}>
             <FolderOpen size={17} />
             <span>Открыть видео</span>
           </button>
@@ -605,6 +620,11 @@ function App() {
             {lib.files.length}
           </button>
         )}
+        <FileSummary
+          {...{ meta, loading, seek, setTab, onFile }}
+          offset={s.offset}
+          showInfo={() => open('help')}
+        />
         <div className="spacer" />
         {updates.available && (
           <button
@@ -622,14 +642,16 @@ function App() {
           <IconButton icon={Redo2} label="Повторить (⌘/Ctrl Shift Z)" onClick={redo} disabled={!canRedo} />
         </div>
         <span className="divider" />
+        <Appearance />
         <IconButton
+          className="helpButton"
           icon={CircleHelp}
           label="Справка и горячие клавиши"
           size={19}
           onClick={() => open('help')}
         />
         <button className="primary exportBtn" onClick={() => open('export')} disabled={noExport}>
-          <Download size={17} />
+          <Share size={16} />
           Экспорт
         </button>
       </header>
@@ -646,12 +668,22 @@ function App() {
                 'Попробуйте Chrome с аппаратным ускорением. Если телеметрия доступна, можно экспортировать прозрачный слой.',
               )
             }
-            trackTab={() => setTab('path')}
             mapTab={() => setTab('3d')}
-            showInfo={() => open('help')}
           />
           <Timeline
-            {...{ video, meta, trim, setTrim, seek, togglePlay, playing, fullscreen, keyframe }}
+            {...{
+              video,
+              meta,
+              trim,
+              setTrim,
+              seek,
+              togglePlay,
+              playing,
+              fullscreen,
+              keyframe,
+              hidden,
+              setHidden,
+            }}
             keys={s.keys}
             onFull={full}
             file={file}
@@ -676,6 +708,7 @@ function App() {
             seek,
             vector,
             requestMap,
+            tiles,
             requestRelief,
             elevation,
             reset,
@@ -809,7 +842,7 @@ function App() {
           s={s}
           close={close}
           apply={(next) => {
-            const ask = next.base === 'vector' && (!mapAllowed || meta.relative)
+            const ask = next.base === 'vector' && !demoTrack && (!mapAllowed || meta.relative)
             update({
               ...next,
               keys: [],
@@ -846,7 +879,10 @@ function App() {
         </Modal>
       )}
       {modal === 'export' && (
-        <ExportDialog {...{ meta, s, trim, setTrim, tiles, issue, snapshot, close, hidden }} file={file} />
+        <ExportDialog
+          {...{ meta, s, update, trim, setTrim, tiles, issue, snapshot, close, hidden }}
+          file={file}
+        />
       )}
     </div>
   )

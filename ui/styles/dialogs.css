@@ -1,0 +1,472 @@
+.modal {
+  max-height: min(90dvh, 950px);
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--ink);
+  width: min(var(--modal), calc(100vw - 28px));
+  border-radius: 24px;
+  box-shadow: 0 24px 92px #0003;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.modal::backdrop {
+  background: #090b134d;
+  backdrop-filter: blur(8px);
+}
+.dialogBody {
+  padding: 24px;
+}
+.modalHead,
+.progressTitle,
+.outputInfo,
+.savePreset,
+.local,
+.manualTools,
+.locate,
+.finish,
+.drop,
+.toast,
+.error {
+  display: flex;
+  align-items: center;
+}
+.modalHead {
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
+}
+.modalHead .iconButton {
+  margin: -5px -5px -5px 0;
+}
+.modal p,
+.modal li {
+  color: var(--label);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.modal p {
+  margin: 12px 0 16px;
+}
+.modal p.hint {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.modal .primary.full,
+.modal .secondary.full {
+  height: 42px;
+}
+.modal .splitBtns {
+  margin-top: 16px;
+}
+.modal .row {
+  font-size: 13px;
+}
+.modal .selectBox select {
+  font-size: 12.5px;
+  line-height: 34px;
+}
+.modal .selectBox {
+  width: 205px;
+}
+.error {
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--error);
+  gap: 9px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #ff714a12;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.exportFields,
+.trimFields {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.trimFields {
+  padding-top: 12px;
+}
+.trimFields .splitBtns {
+  margin-top: 6px;
+}
+.trimFields label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--label);
+}
+.trimFields input {
+  font-variant-numeric: tabular-nums;
+}
+.outputInfo,
+.local {
+  font-size: 12px;
+  gap: 8px;
+  color: var(--label);
+  margin: 18px 0;
+  justify-content: center;
+}
+.local {
+  margin: 15px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.progressTitle {
+  gap: 10px;
+  font-size: 14px;
+}
+.progressTitle strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.progressTitle svg,
+.doneBadge {
+  color: var(--blue);
+}
+.progress progress {
+  margin: 16px 0 9px;
+  width: 100%;
+  height: 8px;
+  display: block;
+  accent-color: var(--blue);
+  appearance: none;
+}
+progress::-webkit-progress-bar {
+  background: var(--range);
+  border-radius: 8px;
+}
+progress::-webkit-progress-value {
+  background: var(--blue);
+  border-radius: 8px;
+  transition: width 0.2s;
+}
+.progressDetails {
+  min-height: 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.finish {
+  flex-direction: column;
+  text-align: center;
+  padding-top: 8px;
+}
+.finish h3 {
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.doneBadge {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.savePreset,
+.locate,
+.manualTools {
+  gap: 10px;
+}
+.presets {
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 16px 0 0;
+}
+.presets > div {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.presets > div > .saved {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ink);
+}
+.help ol {
+  padding-left: 20px;
+  margin-top: 0;
+}
+.help li {
+  padding-left: 4px;
+  margin: 9px 0;
+}
+.help li::marker {
+  color: var(--blue);
+}
+.help b {
+  font-weight: 550;
+  color: var(--ink);
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  border-block: 1px solid var(--line);
+  padding: 15px 0;
+  margin: 18px 0;
+}
+.shortcuts > div {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--label);
+  font-size: 11.5px;
+}
+.shortcuts kbd {
+  min-width: 72px;
+  height: 22px;
+  font-size: 11px;
+  color: var(--label);
+}
+.help p.footnote {
+  margin-bottom: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.privacy {
+  background: var(--tint);
+  color: var(--label);
+}
+.manual {
+  overflow: hidden;
+  position: relative;
+  border-radius: 12px;
+  margin: 15px 0 8px;
+}
+.manual canvas {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+.manual small {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  font-size: 10px;
+  background: #111b;
+  padding: 3px 6px;
+  color: white;
+}
+.manualTools {
+  font-size: 12px;
+}
+.drop {
+  position: fixed;
+  inset: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  z-index: 12;
+  border: 2px dashed var(--blue);
+  border-radius: 22px;
+  background: var(--overlay);
+  backdrop-filter: blur(12px);
+  font-size: 18px;
+  color: var(--blue);
+  pointer-events: none;
+}
+.toast {
+  position: fixed;
+  z-index: 20;
+  bottom: 27px;
+  left: 50%;
+  max-width: min(90%, 560px);
+  transform: translateX(-50%);
+  background: var(--overlay);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  padding: 11px 12px 11px 17px;
+  gap: 12px;
+  box-shadow: 0 5px 30px #0002;
+  font-size: 13px;
+}
+.toast .iconButton {
+  margin: -6px;
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.libraryHead,
+.scanInfo,
+.libraryBtn,
+.search,
+.clipRow {
+  display: flex;
+  align-items: center;
+}
+.libraryHead {
+  gap: 10px;
+}
+.libraryHead .picked,
+.clipRow.selected > svg:first-child,
+.clipRow .gyroOk,
+.clipRow .fixed {
+  color: var(--blue);
+}
+.search {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.search input {
+  padding-left: 34px;
+}
+.search svg {
+  position: absolute;
+  left: 11px;
+  color: var(--muted);
+}
+.scanInfo {
+  margin: 18px 0 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.libraryRows {
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+.clipRow {
+  width: 100%;
+  text-align: left;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 11px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.clipRow.selected {
+  background: var(--tint);
+}
+.clipRow:hover {
+  background: var(--hover);
+}
+.clipRow div {
+  flex: 1;
+  min-width: 0;
+}
+.clipRow b,
+.clipRow small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clipRow b {
+  font-size: 13px;
+  font-weight: 580;
+  color: var(--ink);
+}
+.clipRow small {
+  font-size: 11px;
+  margin-top: 3px;
+}
+.clipRow span {
+  width: 97px;
+  font-variant-numeric: tabular-nums;
+}
+.modal {
+  max-height: calc(100dvh - 28px);
+  animation: openDialog 0.22s cubic-bezier(0.15, 0.55, 0.3, 1);
+}
+@keyframes openDialog {
+  from {
+    transform: translateY(7px) scale(0.985);
+    opacity: 0.2;
+  }
+}
+.dialogBody .sourceChoice {
+  margin-bottom: 17px;
+  width: 100%;
+  text-align: left;
+}
+.dialogBody .sourceChoice .hint {
+  font-size: 11.5px;
+  margin: 6px 0;
+}
+.modalHead .iconButton {
+  background: var(--fill);
+  width: 29px;
+  height: 29px;
+  color: var(--muted);
+}
+.modalHead .iconButton svg {
+  width: 16px;
+}
+.dialogBody .splitBtns,
+.splitBtns {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.splitBtns > * {
+  flex: 1;
+  min-width: 0;
+}
+.splitBtns + .row {
+  margin-top: 15px;
+}
+.releases {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.releases code {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.releases small {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+.reliefBanner {
+  height: 80px;
+  border-radius: 14px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+  font-size: 17px;
+  letter-spacing: -0.25px;
+  background:
+    linear-gradient(115deg, #112431, #12303b40),
+    url('../themes/alpine.webp') center 43% / cover;
+}
+.toast {
+  width: max-content;
+  backdrop-filter: blur(26px) saturate(155%);
+  border-radius: 18px;
+}
+.exportDialog .outputInfo {
+  margin: 13px 0;
+}
+.exportDialog .trimFields {
+  padding-bottom: 13px;
+}
+.exportDialog .exportFields {
+  padding: 14px 0;
+}
+.exportDialog .row + .row {
+  margin-top: 8px;
+}

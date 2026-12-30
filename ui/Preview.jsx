@@ -1,18 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  Eye,
-  EyeOff,
-  FileVideo,
-  Satellite,
-  Orbit,
-  MapPinOff,
-  TriangleAlert,
-  LoaderCircle,
-} from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { layout } from '../lib/overlay.mjs'
 import { clamp, wrap } from '../lib/track.mjs'
-import { formatTime } from '../lib/style.mjs'
-import { IconButton } from './common'
 
 export function Preview({
   video,
@@ -26,14 +15,11 @@ export function Preview({
   loading,
   issue,
   onError,
-  seek,
-  trackTab,
   mapTab,
   togglePlay,
   hidden,
   setHidden,
   onFile,
-  showInfo,
 }) {
   const stage = useRef(),
     canvas = useRef()
@@ -174,58 +160,9 @@ export function Preview({
     window.addEventListener('pointerup', end)
     window.addEventListener('pointercancel', end)
   }
-  const gps = !!meta.points.length
-  const gpsAt = Math.max(0, (meta.points[0]?.t || 0) - s.offset)
   const base = import.meta.env.BASE_URL
   return (
     <>
-      <div className="fileBar">
-        <button className="filename" onClick={onFile} title="Сменить видео">
-          <FileVideo size={16} />
-          <span>{meta.name}</span>
-        </button>
-        {meta.demo && (
-          <button className="demoBadge" onClick={showInfo} title="О демонстрационном ролике">
-            Демо
-          </button>
-        )}
-        <span className="resolution">
-          {meta.width} × {meta.height}
-          {meta.fps ? '  ·  ' + +meta.fps.toFixed(2) + ' fps' : ''}
-        </span>
-        <div className="spacer" />
-        {loading ? (
-          <span className="fileStatus">
-            <LoaderCircle size={14} className="spin" />
-            Читаю данные
-          </span>
-        ) : (
-          <>
-            <button
-              className={'fileStatus' + (!gps ? ' warn' : '')}
-              onClick={gps && gpsAt > 3 ? () => seek(gpsAt) : trackTab}
-              title={gps ? 'Маршрут и синхронизация' : 'Добавить трек'}
-            >
-              {gps ? <Satellite size={15} /> : <MapPinOff size={15} />}
-              {gps ? (gpsAt > 3 ? 'GPS с ' + formatTime(gpsAt) : 'GPS') : 'Нет GPS'}
-            </button>
-            {meta.hasGyro && (
-              <button className="fileStatus gyro" onClick={mapTab} title="Настроить движение карты">
-                <Orbit size={15} />
-                Гироскоп
-              </button>
-            )}
-          </>
-        )}
-        <div className="divider" />
-        <IconButton
-          label={hidden ? 'Показать наложение' : 'Скрыть наложение (H)'}
-          active={hidden}
-          icon={hidden ? EyeOff : Eye}
-          size={17}
-          onClick={() => setHidden(!hidden)}
-        />
-      </div>
       <div className="stage" ref={stage}>
         <div className="frame" style={{ width: w, height: h }}>
           <video

@@ -1,7 +1,7 @@
 {
   "name": "gopromap",
   "type": "module",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Browser editor for GoPro route overlays",
   "scripts": {
@@ -17,7 +17,6 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",
-    "@fontsource-variable/manrope": "6.0.0",
     "@mapbox/vector-tile": "3.0.0",
     "lucide-react": "1.96.0",
     "mediabunny": "1.66.8",

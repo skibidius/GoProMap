@@ -18,6 +18,8 @@ import {
   ZoomOut,
   ChevronDown,
   Activity,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
 import { IconButton } from './common'
 import { formatTime } from '../lib/style.mjs'
@@ -112,14 +114,14 @@ function Chart({ meta, field, offset }) {
     <svg className="chart" viewBox="0 0 1200 47" preserveAspectRatio="none">
       <defs>
         <linearGradient id="chartFill" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0" stopColor="var(--green)" stopOpacity=".33" />
-          <stop offset="1" stopColor="var(--green)" stopOpacity=".02" />
+          <stop offset="0" stopColor="var(--chart)" stopOpacity=".28" />
+          <stop offset="1" stopColor="var(--chart)" stopOpacity=".02" />
         </linearGradient>
       </defs>
       <path d={d.fill} fill="url(#chartFill)" />
       <path
         d={d.line}
-        stroke="var(--green)"
+        stroke="var(--chart)"
         fill="none"
         strokeWidth="1.45"
         strokeLinejoin="round"
@@ -147,6 +149,8 @@ export function Timeline({
   disabled,
   keys,
   keyframe,
+  hidden,
+  setHidden,
 }) {
   const [time, setTime] = useState(0),
     [muted, setMuted] = useState(false),
@@ -317,6 +321,13 @@ export function Timeline({
               ))}
             </select>
           </label>
+          <IconButton
+            label={hidden ? 'Показать наложение' : 'Скрыть наложение (H)'}
+            active={hidden}
+            icon={hidden ? EyeOff : Eye}
+            size={18}
+            onClick={() => setHidden(!hidden)}
+          />
           <IconButton icon={Camera} label="Снимок кадра PNG" onClick={snapshot} disabled={disabled} />
           <IconButton icon={fullscreen ? Minimize2 : Maximize2} label="На весь экран (F)" onClick={onFull} />
         </div>

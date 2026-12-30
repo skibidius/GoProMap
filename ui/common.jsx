@@ -190,7 +190,7 @@ export function Modal({ title, children, close, width = 460, className = '' }) {
 export function Swatches({ value, change }) {
   return (
     <div className="swatches">
-      {['#c2ff59', '#ffffff', '#ffbf49', '#ff686b', '#41d9ed', '#6496ff', '#b38bff'].map((v) => (
+      {['#087cff', '#36b888', '#ffca54', '#e45826', '#d52a58', '#8259da', '#ffffff'].map((v) => (
         <button
           key={v}
           title={v}
@@ -199,7 +199,13 @@ export function Swatches({ value, change }) {
           onClick={() => change(v)}
           style={{ background: v }}
         >
-          {v === value && <Check size={14} strokeWidth={3} color="#15181a" />}
+          {v === value && (
+            <Check
+              size={14}
+              strokeWidth={3}
+              color={v === '#ffffff' || v === '#ffca54' ? '#161921' : '#fff'}
+            />
+          )}
         </button>
       ))}
       <label className="spectrum" title="Свой цвет">

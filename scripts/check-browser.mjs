@@ -73,10 +73,45 @@ try {
   await ready()
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   console.log('Online launch and service worker OK')
+  await click('Тема интерфейса')
+  await click('Тёмная')
   await page.context().setOffline(true)
   await page.reload()
   await ready()
-  console.log('Offline launch OK')
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+  await click('Тема интерфейса')
+  await click('Светлая')
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('.themeImage img')].filter((el) => el.naturalWidth > 0).length === 6,
+  )
+  await click('Карта')
+  const credit = page.getByRole('switch', { name: 'Источники в кадре' })
+  await credit.waitFor()
+  const checkSignature = (visible) =>
+    page.waitForFunction((expected) => {
+      const canvas = document.querySelector('canvas.overlay')
+      const data = canvas
+        .getContext('2d')
+        .getImageData(
+          canvas.width * 0.56,
+          canvas.height * 0.92,
+          canvas.width * 0.44,
+          canvas.height * 0.08,
+        ).data
+      return data.some((value, i) => i % 4 === 3 && value > 40) === expected
+    }, visible)
+  await checkSignature(true)
+  await credit.click()
+  await checkSignature(false)
+  await click('Экспорт')
+  const dialogSwitch = page.locator('.dialogBody').getByRole('switch', { name: 'Источники в кадре' })
+  assert.equal(await dialogSwitch.getAttribute('aria-checked'), 'false')
+  await dialogSwitch.click()
+  await checkSignature(true)
+  await click('Закрыть')
+  await click('Стиль')
+  console.log('Offline launch, appearance and visible attribution OK')
   await click('Material')
   await click('Круг')
   await click('Отменить (⌘/Ctrl Z)')

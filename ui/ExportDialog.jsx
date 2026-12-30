@@ -4,6 +4,7 @@ import { Modal, Segments, Select, Switch } from './common'
 import { basename, save, formatSize } from '../lib/files.mjs'
 import { formatTime } from '../lib/style.mjs'
 import { clamp } from '../lib/track.mjs'
+import { CreditSwitch } from './Credits'
 import { encoderWorker } from '../lib/workers.mjs'
 
 const presets = [
@@ -12,7 +13,19 @@ const presets = [
   [1440, 'QHD · 1440p'],
   [2160, '4K · 2160p'],
 ]
-export function ExportDialog({ meta, s, trim, setTrim, tiles, file, close, issue, snapshot, hidden }) {
+export function ExportDialog({
+  meta,
+  s,
+  update,
+  trim,
+  setTrim,
+  tiles,
+  file,
+  close,
+  issue,
+  snapshot,
+  hidden,
+}) {
   const edge = Math.min(meta.width, meta.height)
   const [mode, setMode] = useState(issue ? 'alpha' : 'video')
   const [res, setRes] = useState(edge <= 1080 ? 0 : 1080),
@@ -172,6 +185,7 @@ export function ExportDialog({ meta, s, trim, setTrim, tiles, file, close, issue
           <p>
             {width} × {height} · {done.frames} кадров · {formatSize(done.bytes)}
           </p>
+          <CreditSwitch {...{ s, meta, tiles, update }} exporting readOnly onlyMap={mode === 'alpha'} />
           <button className="primary full" onClick={close}>
             Готово
           </button>
@@ -321,6 +335,11 @@ export function ExportDialog({ meta, s, trim, setTrim, tiles, file, close, issue
               </div>
             </>
           )}
+          <CreditSwitch
+            {...{ s, meta, tiles, update }}
+            exporting
+            onlyMap={mode === 'alpha' || (mode === 'png' && transparent)}
+          />
           {hidden && <p>Скрытый в предпросмотре оверлей попадёт в экспорт.</p>}
           {error && (
             <div className="error">

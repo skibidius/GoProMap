@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import {
   DiamondPlus,
+  LocateFixed,
   Box,
   MountainSnow,
   Layers2,
@@ -32,6 +33,7 @@ import {
 } from 'lucide-react'
 import { metrics, themes, cycleStyle, formatTime } from '../lib/style.mjs'
 import { IconButton, Range, Color, Select, Section, Switch, Segments, Swatches } from './common'
+import { CreditSwitch } from './Credits'
 import { ThemeTile } from './ThemeTile'
 
 const tabs = [
@@ -86,6 +88,7 @@ export function Inspector({
   seek,
   vector,
   requestMap,
+  tiles,
   requestRelief,
   elevation,
   onImage,
@@ -284,15 +287,17 @@ export function Inspector({
               {toggle('map', 'Показывать карту')}
               <div className="baseChoices">
                 {[
+                  ['vector', 'Улицы OSM'],
+                  ['paper', 'Стекло'],
                   ['contours', 'Изолинии'],
                   ['grid', 'Сетка'],
-                  ['vector', 'Улицы OSM'],
                   ['none', 'Без фона'],
                 ].map(([id, label]) => (
                   <button
                     key={id}
                     onClick={() => (id === 'vector' ? requestMap() : update({ base: id }))}
                     className={'base ' + id + (s.base === id ? ' chosen' : '')}
+                    aria-pressed={s.base === id}
                     disabled={id === 'vector' && (!hasGPS || meta.relative)}
                   >
                     <div className="baseSample">{s.base === id && <Check size={16} />}</div>
@@ -319,7 +324,12 @@ export function Inspector({
                 </>
               ) : s.base === 'vector' ? (
                 <>
-                  <p className="hint">{vector || 'Векторные данные OpenFreeMap'}</p>
+                  <p className="hint">
+                    {vector ||
+                      (tiles?.key === 'demo'
+                        ? 'Офлайн-карта · Интерлакен, Швейцария'
+                        : 'Векторные данные OpenFreeMap')}
+                  </p>
                   <div className="credits">
                     <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
                       OpenFreeMap
@@ -347,6 +357,9 @@ export function Inspector({
               )}
               {['vector', 'contours'].includes(s.base) && range('shade', 'Интенсивность')}
             </Section>
+            <div className="inspectorCredit">
+              <CreditSwitch {...{ s, meta, tiles, update }} />
+            </div>
             <Section title="Движение">
               <Segments
                 label="Масштаб карты"
@@ -663,6 +676,7 @@ export function Inspector({
                 icons
                 label="Вид маркера"
                 options={[
+                  ['locate', 'Навигация', LocateFixed],
                   ['arrow', 'Стрелка', Navigation2],
                   ['dot', 'Точка', Dot],
                   ['pin', 'Метка', MapPin],

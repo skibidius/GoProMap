@@ -800,3 +800,8 @@
     scroll-behavior: auto !important;
   }
 }
+@media (min-width: 676px) and (min-height: 541px) {
+  .top .pop .compactHelp {
+    display: none;
+  }
+}

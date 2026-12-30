@@ -310,7 +310,7 @@ function App() {
     if (!meta.points.length) return notify('Для карты нужен маршрут.')
     if (!mapAllowed && !demoTrack) open('map')
     else {
-      update({ base: 'vector' })
+      update({ map: true, base: 'vector' })
       setReload((n) => n + 1)
     }
   }
@@ -605,6 +605,10 @@ function App() {
                   <Upload size={16} />
                   Импорт трека GPX
                 </button>
+                <button className="compactHelp" onClick={() => open('help')}>
+                  <CircleHelp size={16} />
+                  Справка и обновления
+                </button>
                 <button onClick={loadDemo}>
                   <Film size={16} />
                   Открыть демо
@@ -725,6 +729,12 @@ function App() {
           }}
           setFilterMode={setFilter}
           showPresets={() => open('presets')}
+          selectSpan={(span) => {
+            video.current.pause()
+            setTrim(span)
+            seek(span[0])
+            notify('Для экспорта выбран участок с GPS · ' + formatTime(span[1] - span[0], 1))
+          }}
           onTrack={() => open('draw')}
           downloadTrack={() => open('track')}
         />
@@ -821,7 +831,7 @@ function App() {
           close={close}
           accept={() => {
             setMapAllowed(true)
-            update({ base: 'vector' })
+            update({ map: true, base: 'vector' })
             close()
           }}
         />

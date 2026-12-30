@@ -27,48 +27,102 @@ import { clamp } from '../lib/track.mjs'
 import { keyAt } from '../lib/keyframes.mjs'
 import { filmWorker } from '../lib/workers.mjs'
 
+// Store just 18 keyframes. Reframe the existing strip when zoom or screen
+// size changes, without seeking or spinning up another video decoder.
 function Filmstrip({ file, video, info }) {
   const film = useRef()
   useEffect(() => {
-    if (!file) return
     const canvas = film.current,
       c = canvas.getContext('2d', { alpha: false })
     const count = 18,
       width = 146,
       height = 82
-    canvas.width = count * width
-    canvas.height = height
-    const base = () => {
-      if (video.current?.readyState >= 2) {
-        c.drawImage(video.current, 0, 0, width, height)
-        for (let i = 1; i < count; i++) c.drawImage(canvas, 0, 0, width, height, i * width, 0, width, height)
+    const sheet = document.createElement('canvas')
+    sheet.width = count * width
+    sheet.height = height
+    const source = sheet.getContext('2d', { alpha: false })
+    let raf = 0
+    const paint = () => {
+      raf = 0
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight
+      if (!w || !h) return
+      const ratio = Math.min(devicePixelRatio || 1, 2)
+      const W = Math.min(8192, Math.round(w * ratio)),
+        H = Math.min(128, Math.round(h * ratio))
+      if (canvas.width !== W) canvas.width = W
+      if (canvas.height !== H) canvas.height = H
+      const cells = Math.max(1, Math.round(w / h / 1.76))
+      const aspect = w / (cells * h)
+      const sw = Math.min(width, height * aspect),
+        sh = Math.min(height, width / aspect)
+      for (let i = 0; i < cells; i++) {
+        const frame = Math.floor(((i + 0.5) * count) / cells)
+        const x = Math.round((i * W) / cells)
+        c.drawImage(
+          sheet,
+          frame * width + (width - sw) / 2,
+          (height - sh) / 2,
+          sw,
+          sh,
+          x,
+          0,
+          Math.round(((i + 1) * W) / cells) - x,
+          H,
+        )
       }
     }
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(paint)
+    }
+    const observer = new ResizeObserver(schedule)
+    observer.observe(canvas)
     const v = video.current
-    base()
-    v?.addEventListener('loadeddata', base, { once: true })
-    if (!file) return () => v?.removeEventListener('loadeddata', base)
-    const worker = filmWorker()
-    worker.onmessage = ({ data }) => {
-      if (data.info) {
-        info(data.info)
-        return
-      }
-      c.drawImage(data.bitmap, data.index * width, 0, width, height)
-      data.bitmap.close()
+    let preview,
+      worker,
+      received = false
+    const firstFrame = () => {
+      if (received || v?.readyState < 2 || !v.videoWidth) return
+      const k = Math.max(width / v.videoWidth, height / v.videoHeight)
+      const sw = width / k,
+        sh = height / k
+      source.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, width, height)
+      for (let i = 1; i < count; i++)
+        source.drawImage(sheet, 0, 0, width, height, i * width, 0, width, height)
+      schedule()
     }
-    worker.postMessage({ file, count })
+    if (!file) {
+      preview = new Image()
+      preview.onload = () => {
+        source.drawImage(preview, 0, 0)
+        schedule()
+      }
+      preview.src = import.meta.env.BASE_URL + 'strip.jpg'
+    } else {
+      firstFrame()
+      v?.addEventListener('loadeddata', firstFrame, { once: true })
+      worker = filmWorker()
+      worker.onmessage = ({ data }) => {
+        if (data.info) return info(data.info)
+        received = true
+        source.drawImage(data.bitmap, data.index * width, 0, width, height)
+        data.bitmap.close()
+        schedule()
+      }
+      worker.postMessage({ file, count })
+    }
     return () => {
-      worker.terminate()
-      v?.removeEventListener('loadeddata', base)
+      if (preview) preview.onload = null
+      worker?.terminate()
+      v?.removeEventListener('loadeddata', firstFrame)
+      observer.disconnect()
+      cancelAnimationFrame(raf)
     }
   }, [file])
-  if (!file)
-    return <img alt="Кадры демо" className="filmstrip" src={import.meta.env.BASE_URL + 'strip.jpg'} />
   return <canvas className="filmstrip" ref={film} aria-label="Кадры видео" />
 }
 
-function Chart({ meta, field, offset }) {
+const Chart = React.memo(function Chart({ meta, field, offset }) {
   const d = useMemo(() => {
     const gyro = field === 'g' || field === 'roll'
     const list = gyro ? meta.motion : meta.points
@@ -129,7 +183,7 @@ function Chart({ meta, field, offset }) {
       />
     </svg>
   )
-}
+})
 
 export function Timeline({
   video,
@@ -265,6 +319,7 @@ export function Timeline({
   const a = (trim[0] / duration) * 100,
     b = (trim[1] / duration) * 100
   const position = clamp((time / duration) * 100, 0, 100)
+  const hasAltitude = useMemo(() => meta.points.some((p) => p.alt != null), [meta.points])
   const noData = !meta.points.length && !meta.motion.length
   return (
     <div className="timeline">
@@ -391,7 +446,7 @@ export function Timeline({
                 <option value="speed" disabled={!meta.points.length}>
                   Скорость
                 </option>
-                <option value="alt" disabled={!meta.points.some((p) => p.alt != null)}>
+                <option value="alt" disabled={!hasAltitude}>
                   Высота
                 </option>
                 <option value="roll" disabled={!meta.hasGyro}>

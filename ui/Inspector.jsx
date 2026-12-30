@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useMemo } from 'react'
 import {
+  Scissors,
   DiamondPlus,
   LocateFixed,
   Box,
@@ -31,6 +32,7 @@ import {
   PanelTop,
   Check,
 } from 'lucide-react'
+import { gpsSpans } from '../lib/track.mjs'
 import { metrics, themes, cycleStyle, formatTime } from '../lib/style.mjs'
 import { IconButton, Range, Color, Select, Section, Switch, Segments, Swatches } from './common'
 import { CreditSwitch } from './Credits'
@@ -71,6 +73,43 @@ function Position({ x, y, change }) {
   )
 }
 
+function SignalRanges({ meta, offset, selectSpan }) {
+  const spans = useMemo(
+    () => gpsSpans(meta.points, meta.duration, offset),
+    [meta.points, meta.duration, offset],
+  )
+  const longest = spans.reduce(
+    (best, row) => (!best || row[1] - row[0] > best[1] - best[0] ? row : best),
+    null,
+  )
+  const [picked, setPicked] = React.useState(null)
+  const span = spans.includes(picked) ? picked : longest
+  if (!span) return <p className="hint">Трек за пределами видео. Измените сдвиг GPS.</p>
+  if (spans.length === 1 && span[0] < 0.35 && span[1] > meta.duration - 0.35) return null
+  return (
+    <div className="signalRanges">
+      <Select
+        label="Участок с GPS"
+        value={String(spans.indexOf(span))}
+        change={(index) => setPicked(spans[Number(index)])}
+        options={spans.map(([a, b], i) => [String(i), formatTime(a, 1) + ' – ' + formatTime(b, 1)])}
+      />
+      <p className="hint">
+        {(spans.length > 1 && span === longest
+          ? 'Самый длинный участок без пропусков'
+          : 'Без пропусков сигнала') +
+          ' · ' +
+          formatTime(span[1] - span[0], 1)}
+      </p>
+      <button className="nextLink" onClick={() => selectSpan(span)}>
+        <Scissors size={15} />
+        Выделить на таймлайне
+        <ChevronRight size={15} />
+      </button>
+    </div>
+  )
+}
+
 export function Inspector({
   tab,
   setTab,
@@ -80,6 +119,7 @@ export function Inspector({
   showPresets,
   onGPX,
   onTrack,
+  selectSpan,
   downloadTrack,
   custom,
   setCustom,
@@ -171,6 +211,13 @@ export function Inspector({
               </div>
             </Section>
             <div className="quickView">
+              {canRelief && s.base !== 'vector' && s.base !== 'image' && (
+                <button className="streetQuick" onClick={requestMap}>
+                  <span />
+                  <b>Добавить улицы OSM</b>
+                  <ChevronRight size={15} />
+                </button>
+              )}
               {projection}
               <button
                 className={'terrainQuick' + (terrain ? ' on' : '')}
@@ -645,6 +692,7 @@ export function Inspector({
                     К началу трека · {formatTime(Math.max(0, gpsStart - s.offset))}
                     <ChevronRight size={15} />
                   </button>
+                  {!meta.relative && <SignalRanges {...{ meta, selectSpan }} offset={s.offset} />}
                 </>
               )}
             </Section>
